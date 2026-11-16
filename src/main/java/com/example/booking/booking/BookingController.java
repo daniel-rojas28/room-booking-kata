@@ -2,6 +2,8 @@ package com.example.booking.booking;
 
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,8 +21,21 @@ public class BookingController {
     }
 
     @GetMapping("/{id}")
-    public BookingResponse get(@PathVariable Long id) {
-        return service.get(id);
+    public ResponseEntity<BookingResponse> get(
+            @PathVariable Long id,
+            @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
+        BookingResponse b = this.service.get(id);
+
+        String eTag = b.etag();
+        if (eTag.equals(ifNoneMatch)) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_MODIFIED)
+                    .eTag(eTag)
+                    .build();
+        }
+        return ResponseEntity.ok()
+                .eTag(eTag)
+                .body(b);
     }
 
     @PostMapping
@@ -48,5 +63,16 @@ public class BookingController {
                 .ok()
                 .header("X-Total-Count", String.valueOf(bookings.getTotalElements()))
                 .body(bookings.getContent());
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<BookingResponse> patchBooking(
+            @RequestHeader(value = "X-User-Email") String email,
+            @RequestHeader(value = "If-Match") String ifMatch,
+            @PathVariable Long id,
+            @Valid @RequestBody PatchBookingRequest request
+    ) {
+        BookingResponse response = service.patchBooking(id, email, ifMatch, request);
+        return ResponseEntity.ok().eTag(response.etag()).body(response);
     }
 }

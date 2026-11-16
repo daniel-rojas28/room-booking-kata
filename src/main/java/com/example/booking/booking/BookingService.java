@@ -127,4 +127,29 @@ public class BookingService {
         return bookings.findByOrganizerEmail(organizer.toLowerCase(Locale.ROOT), pageable)
                 .map(BookingResponse::from);                                       // Page.map keeps the total
     }
+
+    @Transactional
+    public BookingResponse patchBooking(Long id, String organizer, String etag, PatchBookingRequest request) {
+        Booking b = bookings.findById(id).orElseThrow(
+                () -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking " + id + " not found"));
+        if (!b.getOrganizerEmail().equals(organizer.toLowerCase(Locale.ROOT))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ORGANIZER", "This is not your booking");
+        }
+        String bookingEtag = BookingResponse.from(b).etag();
+        if (!bookingEtag.equals(etag)) {
+            throw new ApiException(HttpStatus.PRECONDITION_FAILED, "PRECONDITION_FAILED", "Booking has been changed");
+        }
+        if (BookingStatus.CANCELLED.equals(b.getStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED", "Booking already cancelled");
+        }
+        if (!b.getStart().isAfter(LocalDateTime.now(clock))) {
+            throw new ApiException(HttpStatus.CONFLICT, "BOOKING_STARTED", "Booking already started");
+        }
+        if (b.getRoom().getCapacity() < request.attendees()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "CAPACITY_EXCEEDED", "Attendees exceeds capacity");
+        }
+        b.update(request.title(), request.attendees());
+        bookings.flush();
+        return BookingResponse.from(b);
+    }
 }

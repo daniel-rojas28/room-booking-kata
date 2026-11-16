@@ -1,15 +1,8 @@
 package com.example.booking.booking;
 
 import com.example.booking.room.Room;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -25,6 +18,14 @@ public class Booking {
     @Column(nullable = false)
     private String organizerEmail;
 
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public void setAttendees(int attendees) {
+        this.attendees = attendees;
+    }
+
     @Column(nullable = false)
     private String title;
 
@@ -39,6 +40,9 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BookingStatus status = BookingStatus.CONFIRMED;
+
+    @Version
+    private Long version;
 
     protected Booking() {
     }
@@ -86,5 +90,14 @@ public class Booking {
 
     public BookingStatus getStatus() {
         return status;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void update(String title, Integer attendees) {
+        if (title != null) this.title = title;
+        if (attendees != null) this.attendees = attendees;
     }
 }
