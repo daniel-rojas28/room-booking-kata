@@ -1,5 +1,8 @@
 package com.example.booking.booking;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -16,4 +19,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """
     )
     public boolean existsOverlap(Long roomId, LocalDateTime start, LocalDateTime end);
+
+    @EntityGraph(attributePaths = "room")          // load each booking's room in the SAME query (no N+1)
+    Page<Booking> findByOrganizerEmail(String organizerEmail, Pageable pageable);
 }

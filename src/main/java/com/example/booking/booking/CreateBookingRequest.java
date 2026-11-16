@@ -12,6 +12,7 @@ public record CreateBookingRequest(
         @Email
         String organizerEmail,
 
+
         @NotBlank
         @Size(max = 100)
         String title,

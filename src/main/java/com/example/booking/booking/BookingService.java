@@ -9,7 +9,12 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,20 +101,30 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponse cancel(Long id, String organizerEmail){
+    public BookingResponse cancel(Long id, String organizerEmail) {
         Booking b = bookings.findById(id).orElseThrow(
                 () -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking " + id + " not found"));
-        if(!b.getOrganizerEmail().equals(organizerEmail.toLowerCase())){
+        if (!b.getOrganizerEmail().equals(organizerEmail.toLowerCase())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ORGANIZER", "Can't cancel another organizer booking");
         }
-        if(BookingStatus.CANCELLED.equals(b.getStatus())){
+        if (BookingStatus.CANCELLED.equals(b.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED", "Booking already cancelled");
         }
-        if(!b.getStart().isAfter(LocalDateTime.now(clock))){
+        if (!b.getStart().isAfter(LocalDateTime.now(clock))) {
             throw new ApiException(HttpStatus.CONFLICT, "BOOKING_STARTED", "Booking already started");
         }
 
         b.cancel();
         return BookingResponse.from(b);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<BookingResponse> byOrganizer(String organizer, int page, int size) {
+        if (page < 0) throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "page is invalid");
+        if (size < 1 || size > 100)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "size is invalid");
+        Pageable pageable = PageRequest.of(page, size, Sort.by("start", "id"));   // sort by start, ties by id
+        return bookings.findByOrganizerEmail(organizer.toLowerCase(Locale.ROOT), pageable)
+                .map(BookingResponse::from);                                       // Page.map keeps the total
     }
 }
