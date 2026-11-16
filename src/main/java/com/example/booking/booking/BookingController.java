@@ -1,12 +1,7 @@
 package com.example.booking.booking;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 
@@ -29,5 +24,13 @@ public class BookingController {
     public ResponseEntity<BookingResponse> create(@RequestBody CreateBookingRequest request) {
         BookingResponse b = service.create(request);
         return ResponseEntity.created(URI.create("/bookings/" + b.id())).body(b);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<BookingResponse> cancel(
+            @RequestHeader(value = "X-User-Email") String userEmail,
+            @PathVariable Long id){
+        BookingResponse b = service.cancel(id, userEmail);
+        return ResponseEntity.ok(b);
     }
 }

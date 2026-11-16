@@ -94,4 +94,21 @@ public class BookingService {
         }
         return responses;
     }
+
+    public BookingResponse cancel(Long id, String organizerEmail){
+        Booking b = bookings.findById(id).orElseThrow(
+                () -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking " + id + " not found"));
+        if(!b.getOrganizerEmail().equals(organizerEmail.toLowerCase())){
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ORGANIZER", "Can't cancel another organizer booking");
+        }
+        if(BookingStatus.CANCELLED.equals(b.getStatus())){
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED", "Booking already cancelled");
+        }
+        if(!b.getStart().isBefore(LocalDateTime.now(clock))){
+            throw new ApiException(HttpStatus.CONFLICT, "BOOKING_STARTED", "Booking already started");
+        }
+
+        b.cancel();
+        return BookingResponse.from(b);
+    }
 }
