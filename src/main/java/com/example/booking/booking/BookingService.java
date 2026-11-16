@@ -95,6 +95,7 @@ public class BookingService {
         return responses;
     }
 
+    @Transactional
     public BookingResponse cancel(Long id, String organizerEmail){
         Booking b = bookings.findById(id).orElseThrow(
                 () -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking " + id + " not found"));
@@ -104,7 +105,7 @@ public class BookingService {
         if(BookingStatus.CANCELLED.equals(b.getStatus())){
             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED", "Booking already cancelled");
         }
-        if(!b.getStart().isBefore(LocalDateTime.now(clock))){
+        if(!b.getStart().isAfter(LocalDateTime.now(clock))){
             throw new ApiException(HttpStatus.CONFLICT, "BOOKING_STARTED", "Booking already started");
         }
 
