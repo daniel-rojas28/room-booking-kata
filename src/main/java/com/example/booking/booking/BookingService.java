@@ -1,11 +1,15 @@
 package com.example.booking.booking;
 
 import com.example.booking.error.ApiException;
+import com.example.booking.room.Room;
 import com.example.booking.room.RoomRepository;
+
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,9 +34,46 @@ public class BookingService {
         return BookingResponse.from(booking);
     }
 
+    private static boolean onQuarterHour(LocalDateTime t) {
+        return t.getMinute() % 15 == 0      // :00 :15 :30 :45
+                && t.getSecond() == 0           // 10:15:30 is not on the boundary
+                && t.getNano() == 0;            // 10:15:00.5 isn't either
+    }
+
+    private boolean isValidTimes(LocalDateTime start, LocalDateTime end) {
+        if (!start.isBefore(end)) return false;
+        if (start.isBefore(LocalDateTime.now(clock))) return false;
+        if (!onQuarterHour(start) || !onQuarterHour(end)) return false;
+        return Duration.between(start, end).compareTo(Duration.ofHours(4)) <= 0;
+    }
+
     @Transactional
     public BookingResponse create(CreateBookingRequest request) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        if (!isValidTimes(request.start(), request.end())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "start and end times are not valid");
+        }
+        Room r = rooms.findById(request.roomId()).orElseThrow(
+                () -> new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Room not found")
+        );
+        if (!r.isActive()) {
+            throw new ApiException(HttpStatus.CONFLICT, "ROOM_INACTIVE", "Room is not active");
+        }
+
+        if (r.getCapacity() < request.attendees()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "CAPACITY_EXCEEDED", "Attendees exceeds capacity");
+        }
+        if (bookings.existsOverlap(r.getId(), request.start(), request.end())) {
+            throw new ApiException(HttpStatus.CONFLICT, "BOOKING_CONFLICT", "Booking conflict");
+        }
+
+        Booking b = bookings.save(new Booking(
+                r,
+                request.organizerEmail(),
+                request.title(),
+                request.start(),
+                request.end(),
+                request.attendees()));
+        return BookingResponse.from(b);
     }
 
     @Transactional(readOnly = true)

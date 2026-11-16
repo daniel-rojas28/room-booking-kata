@@ -45,7 +45,7 @@ public class Booking {
 
     public Booking(Room room, String organizerEmail, String title, LocalDateTime start, LocalDateTime end, int attendees) {
         this.room = room;
-        this.organizerEmail = organizerEmail;
+        this.organizerEmail = organizerEmail.toLowerCase();
         this.title = title;
         this.start = start;
         this.end = end;
