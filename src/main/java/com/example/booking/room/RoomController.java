@@ -4,7 +4,10 @@ import com.example.booking.booking.BookingResponse;
 import com.example.booking.booking.BookingService;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import com.example.booking.error.ApiException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,7 +31,9 @@ public class RoomController {
 
     @GetMapping("/{id}")
     public Room get(@PathVariable Long id) {
-        return roomRepository.findById(id).get();
+        return roomRepository.findById(id).orElseThrow(
+                ()-> new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Room with id " + id + "not found")
+        );
     }
 
     @GetMapping("/{id}/bookings")
