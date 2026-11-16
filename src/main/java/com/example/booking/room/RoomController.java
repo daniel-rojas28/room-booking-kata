@@ -2,6 +2,7 @@ package com.example.booking.room;
 
 import com.example.booking.booking.BookingResponse;
 import com.example.booking.booking.BookingService;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -22,6 +23,9 @@ public class RoomController {
     private RoomRepository roomRepository;
 
     @Autowired
+    private RoomService roomService;
+
+    @Autowired
     private BookingService bookingService;
 
     @GetMapping
@@ -32,13 +36,21 @@ public class RoomController {
     @GetMapping("/{id}")
     public Room get(@PathVariable Long id) {
         return roomRepository.findById(id).orElseThrow(
-                ()-> new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Room with id " + id + "not found")
+                () -> new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Room with id " + id + "not found")
         );
     }
 
     @GetMapping("/{id}/bookings")
     public List<BookingResponse> bookings(@PathVariable Long id, @RequestParam LocalDateTime from,
-            @RequestParam LocalDateTime to) {
+                                          @RequestParam LocalDateTime to) {
         return bookingService.roomBookings(id, from, to);
+    }
+
+    @GetMapping("/available")
+    public List<Room> findAvailable(
+            @RequestParam LocalDateTime start,
+            @RequestParam LocalDateTime end,
+            @RequestParam Integer attendees) {
+        return roomService.findAvailable(start,end,attendees);
     }
 }
