@@ -134,7 +134,7 @@ public class BookingService {
         if (!b.getStart().isAfter(LocalDateTime.now(clock))) {
             throw new ApiException(HttpStatus.CONFLICT, "BOOKING_STARTED", "Booking already started");
         }
-        if (b.getRoom().getCapacity() < request.attendees()) {
+        if (request.attendees() != null && request.attendees() > b.getRoom().getCapacity()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CAPACITY_EXCEEDED", "Attendees exceeds capacity");
         }
         b.update(request.title(), request.attendees());
