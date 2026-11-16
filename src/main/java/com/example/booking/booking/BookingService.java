@@ -83,21 +83,10 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> roomBookings(Long roomId, LocalDateTime from, LocalDateTime to) {
-        List<Booking> result = new ArrayList<>();
-        for (Booking b : bookings.findAll()) {
-            if (b.getRoom().getId().equals(roomId)
-                    && b.getStatus() == BookingStatus.CONFIRMED
-                    && b.getStart().isBefore(to)
-                    && b.getEnd().isAfter(from)) {
-                result.add(b);
-            }
+        if (!rooms.existsById(roomId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "ROOM_NOT_FOUND", "Room " + roomId + " not found");
         }
-        result.sort((a, b) -> a.getStart().compareTo(b.getStart()));
-        List<BookingResponse> responses = new ArrayList<>();
-        for (Booking b : result) {
-            responses.add(BookingResponse.from(b));
-        }
-        return responses;
+        return this.bookings.findRoomBookings(roomId, from, to).stream().map(BookingResponse::from).toList();
     }
 
     @Transactional

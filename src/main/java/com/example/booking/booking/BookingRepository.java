@@ -19,14 +19,29 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                                     AND b.end > :start
             """
     )
-    public boolean existsOverlap(Long roomId, LocalDateTime start, LocalDateTime end);
+    boolean existsOverlap(Long roomId, LocalDateTime start, LocalDateTime end);
 
-    @EntityGraph(attributePaths = "room")          // load each booking's room in the SAME query (no N+1)
+
+    @EntityGraph(attributePaths = "room")
+        // load each booking's room in the SAME query (no N+1)
     Page<Booking> findByOrganizerEmail(String organizerEmail, Pageable pageable);
 
     @Query("""
-        select b from Booking b join fetch b.room
-        where b.status = com.example.booking.booking.BookingStatus.CONFIRMED
-          and b.start < :close and b.end > :open
-        """)
-    List<Booking> findConfirmedOverlapping(LocalDateTime open, LocalDateTime close);}
+            select b from Booking b join fetch b.room
+            where b.status = com.example.booking.booking.BookingStatus.CONFIRMED
+              and b.start < :close and b.end > :open
+            """)
+    List<Booking> findConfirmedOverlapping(LocalDateTime open, LocalDateTime close);
+
+    @Query("""
+    SELECT b FROM Booking b
+    JOIN FETCH b.room
+    WHERE b.status = com.example.booking.booking.BookingStatus.CONFIRMED
+              AND b.start < :close
+              AND b.end > :open
+              AND b.room.id = :id
+    ORDER BY b.start
+
+""")
+    List<Booking> findRoomBookings(Long id, LocalDateTime open, LocalDateTime close);
+}
