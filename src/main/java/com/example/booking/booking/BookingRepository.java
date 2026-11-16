@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
@@ -22,4 +23,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @EntityGraph(attributePaths = "room")          // load each booking's room in the SAME query (no N+1)
     Page<Booking> findByOrganizerEmail(String organizerEmail, Pageable pageable);
-}
+
+    @Query("""
+        select b from Booking b join fetch b.room
+        where b.status = com.example.booking.booking.BookingStatus.CONFIRMED
+          and b.start < :close and b.end > :open
+        """)
+    List<Booking> findConfirmedOverlapping(LocalDateTime open, LocalDateTime close);}

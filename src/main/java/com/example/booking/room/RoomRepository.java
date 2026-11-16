@@ -20,4 +20,6 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
         order by r.capacity, r.name
         """)
     List<Room> findAvailable(LocalDateTime start, LocalDateTime end, int attendees);
+
+    List<Room>findByActiveTrue();
 }
