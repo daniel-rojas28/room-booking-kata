@@ -89,24 +89,6 @@ public class BookingService {
         return this.bookings.findRoomBookings(roomId, from, to).stream().map(BookingResponse::from).toList();
     }
 
-    @Transactional
-    public BookingResponse cancel(Long id, String organizerEmail) {
-        Booking b = bookings.findById(id).orElseThrow(
-                () -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking " + id + " not found"));
-        if (!b.getOrganizerEmail().equals(organizerEmail.toLowerCase())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ORGANIZER", "Can't cancel another organizer booking");
-        }
-        if (BookingStatus.CANCELLED.equals(b.getStatus())) {
-            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED", "Booking already cancelled");
-        }
-        if (!b.getStart().isAfter(LocalDateTime.now(clock))) {
-            throw new ApiException(HttpStatus.CONFLICT, "BOOKING_STARTED", "Booking already started");
-        }
-
-        b.cancel();
-        return BookingResponse.from(b);
-    }
-
     @Transactional(readOnly = true)
     public Page<BookingResponse> byOrganizer(String organizer, int page, int size) {
         if (page < 0) throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "page is invalid");
@@ -140,5 +122,22 @@ public class BookingService {
         b.update(request.title(), request.attendees());
         bookings.flush();
         return BookingResponse.from(b);
+    }
+
+    @Transactional
+    public BookingResponse cancel(Long id, String userEmail){
+        Booking booking = bookings.findById(id).orElseThrow(
+                () -> new ApiException(HttpStatus.NOT_FOUND, "BOOKING_NOT_FOUND", "Booking " + id + " not found"));
+        if(!booking.getOrganizerEmail().equalsIgnoreCase(userEmail)){
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_ORGANIZER", "This is not your booking");
+        }
+        if(BookingStatus.CANCELLED.equals(booking.getStatus())){
+            throw new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED","This booking is already cancelled");
+        }
+        if(!booking.getStart().isAfter(LocalDateTime.now(clock))){
+            throw new ApiException(HttpStatus.CONFLICT, "BOOKING_STARTED", "This booking already started");
+        }
+        booking.cancel();
+        return BookingResponse.from(booking);
     }
 }

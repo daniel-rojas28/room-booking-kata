@@ -44,14 +44,6 @@ public class BookingController {
         return ResponseEntity.created(URI.create("/bookings/" + b.id())).body(b);
     }
 
-    @PostMapping("/{id}/cancel")
-    public ResponseEntity<BookingResponse> cancel(
-            @RequestHeader(value = "X-User-Email") String userEmail,
-            @PathVariable Long id) {
-        BookingResponse b = service.cancel(id, userEmail);
-        return ResponseEntity.ok(b);
-    }
-
     @GetMapping
     public ResponseEntity<List<BookingResponse>> listMyBookings(
             @RequestParam String organizer,
@@ -74,5 +66,14 @@ public class BookingController {
     ) {
         BookingResponse response = service.patchBooking(id, email, ifMatch, request);
         return ResponseEntity.ok().eTag(response.etag()).body(response);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<BookingResponse> cancel(
+            @RequestHeader(value = "X-User-Email") String userEmail,
+            @PathVariable Long id
+    ) {
+        BookingResponse res = this.service.cancel(id, userEmail);
+        return ResponseEntity.ok(res);
     }
 }

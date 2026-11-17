@@ -56,10 +56,6 @@ public class Booking {
         this.attendees = attendees;
     }
 
-    public void cancel() {
-        this.status = BookingStatus.CANCELLED;
-    }
-
     public Long getId() {
         return id;
     }
@@ -99,5 +95,9 @@ public class Booking {
     public void update(String title, Integer attendees) {
         if (title != null) this.title = title;
         if (attendees != null) this.attendees = attendees;
+    }
+
+    public void cancel(){
+        this.status = BookingStatus.CANCELLED;
     }
 }
